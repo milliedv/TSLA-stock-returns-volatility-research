@@ -421,10 +421,11 @@ def save_volatility_model_comparison(
 
     return comparison, fitted_models
 
+
 def evaluate_out_of_sample_forecasts(
     returns,
     train_end="2018-12-31",
-    output_dir="outputs/tables"
+    output_dir="outputs/tables",
 ):
     """
     Evaluate one-step-ahead out-of-sample volatility forecasts.
@@ -440,7 +441,8 @@ def evaluate_out_of_sample_forecasts(
     split_date = pd.Timestamp(train_end)
 
     test_start_idx = returns.index.searchsorted(
-        split_date, side="right"
+        split_date,
+        side="right",
     )
 
     if test_start_idx <= 0 or test_start_idx >= len(returns):
@@ -454,28 +456,26 @@ def evaluate_out_of_sample_forecasts(
             "vol": "GARCH",
             "p": 1,
             "o": 0,
-            "q": 1
+            "q": 1,
         },
         "GJR-GARCH(1,1)": {
             "vol": "GARCH",
             "p": 1,
             "o": 1,
-            "q": 1
+            "q": 1,
         },
         "EGARCH(1,1)": {
             "vol": "EGARCH",
             "p": 1,
             "o": 1,
-            "q": 1
-        }
+            "q": 1,
+        },
     }
 
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
 
-    results = []
-    forecast_table = pd.DataFrame(index=test_returns.index)
-
+    # Establish and validate forecast-to-target date alignment.
     forecast_origins = returns.index[test_start_idx - 1:-1]
 
     if len(forecast_origins) != len(test_returns):
@@ -488,6 +488,9 @@ def evaluate_out_of_sample_forecasts(
             "Forecast origin dates must precede their target dates."
         )
 
+    results = []
+    forecast_table = pd.DataFrame(index=test_returns.index)
+
     forecast_table["forecast_origin_date"] = [
         date.strftime("%Y-%m-%d")
         for date in forecast_origins
@@ -499,60 +502,34 @@ def evaluate_out_of_sample_forecasts(
             returns_pct,
             mean="Constant",
             dist="t",
-            **specification
+            **specification,
         )
 
         fitted = model.fit(
             last_obs=test_start_idx,
             disp="off",
-            show_warning=False
+            show_warning=False,
         )
 
         forecasts = fitted.forecast(
             horizon=1,
             start=test_start_idx - 1,
             align="origin",
-            reindex=True
+            reindex=True,
         )
 
-        # Extract one-step-ahead forecasts from their origin dates
+        # Extract one-step-ahead forecasts from their origin dates.
         predicted_variance = forecasts.variance.iloc[
-                             test_start_idx - 1:-1, 0
-                             ].copy()
+            test_start_idx - 1:-1, 0
+        ].copy()
 
         if len(predicted_variance) != len(test_returns):
             raise ValueError(
-                f"{model_name}: Forecast count does not match test observations."
+                f"{model_name}: Forecast count does not match "
+                "test observations."
             )
 
         predicted_variance.index = test_returns.index
-
-        # Ensure forecast and target samples have identical lengths
-        # Map each forecast origin to its next trading-day target
-        forecast_origins = returns.index[
-                           test_start_idx - 1:-1
-                           ]
-
-        if len(forecast_origins) != len(test_returns):
-            raise ValueError(
-                "Forecast origin and target dates do not match."
-            )
-
-        predicted_variance.index = test_returns.index
-
-        # Verify that each forecast uses the immediately preceding observation
-        forecast_table_origin = pd.Series(
-            forecast_origins,
-            index=test_returns.index,
-            name="forecast_origin_date",
-        )
-
-        if not (
-                forecast_table_origin.index > forecast_table_origin
-        ).all():
-            raise ValueError(
-                "Forecast origin must precede its target date."
-            )
 
         valid = (
             predicted_variance.notna()
@@ -574,12 +551,12 @@ def evaluate_out_of_sample_forecasts(
             "MSE": float(mse),
             "QLIKE": float(qlike),
             "test_observations": int(valid.sum()),
-            "convergence_flag": int(fitted.convergence_flag)
+            "convergence_flag": int(fitted.convergence_flag),
         })
 
-        forecast_table[f"{model_name}_forecast_variance"] = (
-            predicted_variance
-        )
+        forecast_table[
+            f"{model_name}_forecast_variance"
+        ] = predicted_variance
 
     comparison = pd.DataFrame(results)
 
@@ -589,14 +566,14 @@ def evaluate_out_of_sample_forecasts(
 
     comparison.to_csv(
         output_path / "oos_forecast_comparison.csv",
-        index=False
+        index=False,
     )
 
     forecast_table["actual_squared_return"] = actual_variance
 
     forecast_table.to_csv(
         output_path / "oos_volatility_forecasts.csv",
-        index_label="date"
+        index_label="date",
     )
 
     print("\nOut-of-Sample Forecast Comparison")
@@ -606,6 +583,7 @@ def evaluate_out_of_sample_forecasts(
     print("\nForecast outputs saved successfully.")
 
     return comparison, forecast_table
+
 
 def plot_oos_forecast_comparison(
     forecast_file="outputs/tables/oos_volatility_forecasts.csv",
