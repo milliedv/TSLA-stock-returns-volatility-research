@@ -1,4 +1,4 @@
-                        Constant Mean - EGARCH Model Results
+                        Constant Mean - EGARCH Model Results                        
 ====================================================================================
 Dep. Variable:                 daily_return   R-squared:                       0.000
 Mean Model:                   Constant Mean   Adj. R-squared:                  0.000
@@ -7,13 +7,13 @@ Distribution:      Standardized Student's t   AIC:                           131
 Method:                  Maximum Likelihood   BIC:                           13141.2
                                               No. Observations:                 2594
 Date:                      Mon, Dec 21 2026   Df Residuals:                     2593
-Time:                              21:45:47   Df Model:                            1
-                                Mean Model
+Time:                              23:27:45   Df Model:                            1
+                                Mean Model                                
 ==========================================================================
                  coef    std err          t      P>|t|    95.0% Conf. Int.
 --------------------------------------------------------------------------
 mu             0.1472  4.934e-02      2.984  2.849e-03 [5.051e-02,  0.244]
-                               Volatility Model
+                               Volatility Model                              
 =============================================================================
                  coef    std err          t      P>|t|       95.0% Conf. Int.
 -----------------------------------------------------------------------------
@@ -21,7 +21,7 @@ omega          0.0663  2.601e-02      2.550  1.079e-02    [1.534e-02,  0.117]
 alpha[1]       0.1393  3.273e-02      4.257  2.076e-05    [7.516e-02,  0.203]
 gamma[1]      -0.0174  1.521e-02     -1.142      0.253 [-4.719e-02,1.244e-02]
 beta[1]        0.9795  9.387e-03    104.346      0.000      [  0.961,  0.998]
-                              Distribution
+                              Distribution                              
 ========================================================================
                  coef    std err          t      P>|t|  95.0% Conf. Int.
 ------------------------------------------------------------------------

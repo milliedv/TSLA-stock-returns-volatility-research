@@ -31,6 +31,72 @@
       "Conditional volatility is not a guaranteed trading signal."
     ]
   },
+  "garch_diagnostics": {
+    "ljung_box_standardized_residuals": {
+      "10": 0.9647348205793934,
+      "20": 0.9936716610948615
+    },
+    "ljung_box_squared_residuals": {
+      "10": 0.11845675638438027,
+      "20": 0.4936483013048928
+    },
+    "arch_lm": {
+      "statistic": 13.759067605440592,
+      "p_value": 0.18426764065849657
+    }
+  },
+  "volatility_model_comparison": [
+    {
+      "model": "EGARCH(1,1)",
+      "log_likelihood": -6546.999765824532,
+      "AIC": 13105.999531649064,
+      "BIC": 13141.165269838322,
+      "convergence_flag": 0,
+      "asymmetry_coefficient": -0.017379282451600555,
+      "asymmetry_pvalue": 0.2532540728985918
+    },
+    {
+      "model": "GARCH(1,1)",
+      "log_likelihood": -6550.931913028911,
+      "AIC": 13111.863826057823,
+      "BIC": 13141.168607882204,
+      "convergence_flag": 0,
+      "asymmetry_coefficient": NaN,
+      "asymmetry_pvalue": NaN
+    },
+    {
+      "model": "GJR-GARCH(1,1)",
+      "log_likelihood": -6550.645135599607,
+      "AIC": 13113.290271199214,
+      "BIC": 13148.456009388472,
+      "convergence_flag": 0,
+      "asymmetry_coefficient": 0.010554892425965075,
+      "asymmetry_pvalue": 0.5650635969698803
+    }
+  ],
+  "out_of_sample_forecast_comparison": [
+    {
+      "model": "GARCH(1,1)",
+      "MSE": 2694.2514235603053,
+      "QLIKE": 3.96523839004644,
+      "test_observations": 453,
+      "convergence_flag": 0
+    },
+    {
+      "model": "GJR-GARCH(1,1)",
+      "MSE": 2682.3610119904274,
+      "QLIKE": 3.9983537717760944,
+      "test_observations": 453,
+      "convergence_flag": 0
+    },
+    {
+      "model": "EGARCH(1,1)",
+      "MSE": 2688.80226249323,
+      "QLIKE": 4.010691745542612,
+      "test_observations": 453,
+      "convergence_flag": 0
+    }
+  ],
   "ff3_model": {
     "r_squared": 0.20119511135301138,
     "adjusted_r_squared": 0.20026985472523495,
@@ -51,7 +117,8 @@
   "caveats": [
     "Historical sample ends on 2020-10-16; results are not current-market estimates.",
     "The monthly volatility measure is within-month daily-return standard deviation scaled by sqrt(21).",
-    "The regressions are observational and do not establish causality or reliable out-of-sample predictability.",
+    "The regressions are observational and do not establish causality.",
+    "Out-of-sample variance is evaluated using squared daily returns as a proxy, not intraday realized variance.",
     "The uploaded source data provenance and redistribution rights must be verified before public GitHub publication."
   ]
 }

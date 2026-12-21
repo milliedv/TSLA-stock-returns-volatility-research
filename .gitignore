@@ -21,3 +21,8 @@ env/
 # Operating systems
 .DS_Store
 Thumbs.db
+# Backup files
+*backup*.py
+*.bak
+*.old
+*~
