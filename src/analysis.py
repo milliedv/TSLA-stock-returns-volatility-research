@@ -121,12 +121,16 @@ def save_figures(tsla: pd.DataFrame, monthly: pd.DataFrame) -> None:
 
 
 def model_table(model, name: str) -> pd.DataFrame:
+    """Build a coefficient table with HAC inference and 95% confidence bounds."""
+    confidence_interval = model.conf_int()
     return pd.DataFrame({
         "term": model.params.index,
         "coefficient": model.params.values,
         "robust_std_error": model.bse.values,
         "t_statistic": model.tvalues.values,
         "p_value": model.pvalues.values,
+        "ci_95_lower": confidence_interval.iloc[:, 0].to_numpy(),
+        "ci_95_upper": confidence_interval.iloc[:, 1].to_numpy(),
     }).assign(model=name)
 
 
@@ -229,6 +233,19 @@ def main() -> None:
         ignore_index=True,
     ).to_csv(
         TABLES / "regression_coefficients.csv",
+        index=False,
+    )
+
+    # Influence diagnostics for the primary monthly OLS specification.
+    # These are descriptive flags for review, not automatic exclusion rules.
+    influence = vol_model.get_influence().summary_frame()
+    influence.insert(0, "date", monthly.index.strftime("%Y-%m-%d"))
+    influence.to_csv(
+        TABLES / "monthly_ols_influence_diagnostics.csv",
+        index=False,
+    )
+    influence.nlargest(10, "cooks_d").to_csv(
+        TABLES / "monthly_ols_top_influential_observations.csv",
         index=False,
     )
 
