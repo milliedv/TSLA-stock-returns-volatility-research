@@ -42,7 +42,7 @@ R_{TSLA,t}-R_{f,t}
 \varepsilon_t
 \]
 
-Five-lag HAC covariance estimation is applied to the factor regression.
+Five-lag HAC covariance estimation is applied to the factor regression. Regression tables report 95% confidence intervals alongside coefficient estimates, robust standard errors and p-values.
 
 The factor pipeline assumes decimal-return units. Original factor data documentation and units must be verified before interpreting coefficient magnitudes.
 
@@ -109,7 +109,7 @@ The training sample ends on 31 December 2018. The subsequent observations form t
 
 The models generate one-step-ahead conditional variance forecasts.
 
-Model parameters are estimated on the training sample and held fixed during the test period. Conditional variance forecasts are updated as newly observed returns become available.
+Model parameters are estimated on the training sample and held fixed during the test period. Conditional variance forecasts are updated as newly observed returns become available. A 21-day rolling sample-variance benchmark is also evaluated; the forecast for each target date uses only the preceding 21 observed returns, preventing look-ahead leakage.
 
 Forecast performance is evaluated using:
 
@@ -124,7 +124,7 @@ Both metrics are reported because model rankings may differ depending on the sel
 
 The analysis is implemented in Python using a reproducible pipeline.
 
-Automated tests are provided for data preparation, monthly metrics, econometric diagnostics, GARCH estimation, out-of-sample forecasting and VIF calculations.
+Automated tests are provided for data preparation, monthly metrics, econometric diagnostics, GARCH estimation, out-of-sample forecasting, the rolling-variance benchmark and VIF calculations. Monthly OLS influence statistics are exported for review; flagged observations are not automatically removed.
 
 The historical sample ends on 16 October 2020. Results are not current-market estimates and should not be generalised beyond the selected sample without further validation.
 
