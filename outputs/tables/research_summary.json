@@ -95,6 +95,13 @@
       "QLIKE": 4.010691745542612,
       "test_observations": 453,
       "convergence_flag": 0
+    },
+    {
+      "model": "21-day rolling variance",
+      "MSE": 2815.9602653139227,
+      "QLIKE": 4.154636622199045,
+      "test_observations": 453,
+      "convergence_flag": 0
     }
   ],
   "ff3_model": {

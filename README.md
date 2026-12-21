@@ -23,7 +23,7 @@ The project is an academic research exercise. It is not an investment recommenda
 - **Volatility models:** GARCH(1,1), GJR-GARCH(1,1) and EGARCH(1,1) estimated with Student-t innovations and compared using AIC/BIC.
 - **Forecast evaluation:** one-step-ahead forecasts assessed using MSE and QLIKE against squared daily returns as a noisy variance proxy. A 21-day rolling-variance benchmark is included in the updated pipeline.
 
-The existing checked-in OOS comparison file reflects the original three GARCH models. Run the updated pipeline to regenerate the comparison including the rolling benchmark before relying on the updated ranking.
+The regenerated OOS comparison includes the 21-day rolling-variance benchmark. Across 453 test observations, GJR-GARCH has the lowest MSE (2,682.36), while GARCH has the lowest QLIKE (3.9652). All three GARCH-family specifications outperform the rolling benchmark on both metrics in this sample.
 
 ## Methods
 
@@ -70,7 +70,7 @@ Squared daily returns are used as a proxy for realised variance. They are not eq
 
 ## Selected historical findings
 
-The following values describe the original three-model run and should be regenerated after pulling the benchmark update.
+The following results are from the regenerated pipeline, including the rolling-variance benchmark and OLS influence/sensitivity diagnostics.
 
 ### Monthly OLS
 
@@ -98,7 +98,7 @@ The following values describe the original three-model run and should be regener
 
 EGARCH had the lowest in-sample AIC in the original run. The estimated asymmetry terms for EGARCH and GJR-GARCH were not statistically significant at 5%.
 
-### Original out-of-sample comparison
+### Updated out-of-sample comparison
 
 | Model | MSE | QLIKE |
 |---|---:|---:|
@@ -106,7 +106,7 @@ EGARCH had the lowest in-sample AIC in the original run. The estimated asymmetry
 | GJR-GARCH(1,1) | **2,682.36** | 3.9984 |
 | EGARCH(1,1) | 2,688.80 | 4.0107 |
 
-These original results illustrate that the model with the lowest MSE need not have the lowest QLIKE. Regenerate the outputs after adding the rolling benchmark.
+These results illustrate that the model with the lowest MSE need not have the lowest QLIKE. All three GARCH-family models outperform the rolling benchmark on both reported loss functions in this evaluation sample.
 
 ## Repository structure
 
