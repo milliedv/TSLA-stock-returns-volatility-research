@@ -121,12 +121,16 @@ def save_figures(tsla: pd.DataFrame, monthly: pd.DataFrame) -> None:
 
 
 def model_table(model, name: str) -> pd.DataFrame:
+    """Build a coefficient table with HAC inference and 95% confidence bounds."""
+    confidence_interval = model.conf_int()
     return pd.DataFrame({
         "term": model.params.index,
         "coefficient": model.params.values,
         "robust_std_error": model.bse.values,
         "t_statistic": model.tvalues.values,
         "p_value": model.pvalues.values,
+        "ci_95_lower": confidence_interval.iloc[:, 0].to_numpy(),
+        "ci_95_upper": confidence_interval.iloc[:, 1].to_numpy(),
     }).assign(model=name)
 
 
@@ -229,6 +233,42 @@ def main() -> None:
         ignore_index=True,
     ).to_csv(
         TABLES / "regression_coefficients.csv",
+        index=False,
+    )
+
+    # Influence diagnostics for the primary monthly OLS specification.
+    # These are descriptive flags for review, not automatic exclusion rules.
+    influence = vol_model.get_influence().summary_frame()
+    influence.insert(0, "date", monthly.index.strftime("%Y-%m-%d"))
+    influence.to_csv(
+        TABLES / "monthly_ols_influence_diagnostics.csv",
+        index=False,
+    )
+    influence.nlargest(10, "cooks_d").to_csv(
+        TABLES / "monthly_ols_top_influential_observations.csv",
+        index=False,
+    )
+
+    # Leave-one-out sensitivity check: refit the same specification after
+    # excluding each month in turn. This is a diagnostic, not a replacement
+    # for the full-sample estimate.
+    leave_one_out_rows = []
+    for omitted_date in monthly.index:
+        loo_sample = monthly.drop(index=omitted_date)
+        loo_model = fit_volatility_model(loo_sample)
+        leave_one_out_rows.append({
+            "omitted_month": omitted_date.strftime("%Y-%m-%d"),
+            "lagged_volatility_coefficient": float(
+                loo_model.params["lagged_volatility"]
+            ),
+            "hac_p_value": float(
+                loo_model.pvalues["lagged_volatility"]
+            ),
+            "r_squared": float(loo_model.rsquared),
+        })
+    leave_one_out = pd.DataFrame(leave_one_out_rows)
+    leave_one_out.to_csv(
+        TABLES / "monthly_ols_leave_one_out.csv",
         index=False,
     )
 

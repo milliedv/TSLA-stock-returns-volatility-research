@@ -496,6 +496,36 @@ def evaluate_out_of_sample_forecasts(
         for date in forecast_origins
     ]
 
+    # Simple rolling-variance benchmark. The one-day shift ensures that
+    # the forecast for date t only uses returns observed through date t-1.
+    rolling_variance = (
+        returns_pct.shift(1)
+        .rolling(window=21, min_periods=21)
+        .var(ddof=1)
+        .reindex(test_returns.index)
+    )
+    forecast_table["21-day rolling variance"] = rolling_variance
+
+    benchmark_valid = (
+        rolling_variance.notna()
+        & actual_variance.notna()
+        & (rolling_variance > 0)
+    )
+    benchmark_predicted = rolling_variance.loc[benchmark_valid]
+    benchmark_actual = actual_variance.loc[benchmark_valid]
+    results.append({
+        "model": "21-day rolling variance",
+        "MSE": float(np.mean((benchmark_actual - benchmark_predicted) ** 2)),
+        "QLIKE": float(
+            np.mean(
+                np.log(benchmark_predicted)
+                + benchmark_actual / benchmark_predicted
+            )
+        ),
+        "test_observations": int(benchmark_valid.sum()),
+        "convergence_flag": 0,
+    })
+
     for model_name, specification in specifications.items():
 
         model = arch_model(
@@ -611,7 +641,8 @@ def plot_oos_forecast_comparison(
         "actual_squared_return": "Actual squared returns",
         "GARCH(1,1)_forecast_variance": "GARCH(1,1)",
         "GJR-GARCH(1,1)_forecast_variance": "GJR-GARCH(1,1)",
-        "EGARCH(1,1)_forecast_variance": "EGARCH(1,1)"
+        "EGARCH(1,1)_forecast_variance": "EGARCH(1,1)",
+        "21-day rolling variance": "21-day rolling variance benchmark"
     }
 
     missing_columns = [

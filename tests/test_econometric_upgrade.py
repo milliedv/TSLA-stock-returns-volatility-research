@@ -53,12 +53,13 @@ class TestEconometricUpgrade(unittest.TestCase):
             )
 
         # Check that all three models are evaluated.
-        self.assertEqual(len(comparison), 3)
+        self.assertEqual(len(comparison), 4)
 
         expected_models = {
             "GARCH(1,1)",
             "GJR-GARCH(1,1)",
             "EGARCH(1,1)",
+            "21-day rolling variance",
         }
         self.assertEqual(set(comparison["model"]), expected_models)
 
@@ -75,6 +76,12 @@ class TestEconometricUpgrade(unittest.TestCase):
         for column in forecast_columns:
             self.assertIn(column, forecast_table.columns)
             self.assertTrue((forecast_table[column].dropna() > 0).all())
+
+        benchmark_column = "21-day rolling variance"
+        self.assertIn(benchmark_column, forecast_table.columns)
+        benchmark_values = forecast_table[benchmark_column].dropna()
+        self.assertEqual(len(benchmark_values), 150)
+        self.assertTrue((benchmark_values > 0).all())
 
         # Check forecast dates are earlier than their target dates.
         self.assertIn("forecast_origin_date", forecast_table.columns)
