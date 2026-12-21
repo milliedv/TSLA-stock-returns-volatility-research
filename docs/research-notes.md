@@ -12,7 +12,7 @@ The direction of the association is not assumed in advance. A positive or negati
 2. Inspect the monthly return versus lagged-volatility scatter plot.
 3. Review Cook's distance and leverage diagnostics in `monthly_ols_influence_diagnostics.csv`.
 4. Treat the top influential observations as review flags, not automatic grounds for deletion.
-5. If conducting a sensitivity analysis, define the rule before inspecting the result and report it alongside—not instead of—the original specification.
+5. Review the leave-one-month-out coefficient and p-value ranges in `monthly_ols_leave_one_out.csv`; this checks whether the main estimate is disproportionately sensitive to any single month. Report it alongside—not instead of—the original specification.
 6. Avoid causal language: volatility is not randomly assigned.
 7. Do not describe an in-sample association as predictive without a properly designed out-of-sample evaluation.
 
