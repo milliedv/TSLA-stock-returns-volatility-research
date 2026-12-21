@@ -80,7 +80,7 @@ class TestEconometricUpgrade(unittest.TestCase):
         benchmark_column = "21-day rolling variance"
         self.assertIn(benchmark_column, forecast_table.columns)
         benchmark_values = forecast_table[benchmark_column].dropna()
-        self.assertEqual(len(benchmark_values), 130)
+        self.assertEqual(len(benchmark_values), 150)
         self.assertTrue((benchmark_values > 0).all())
 
         # Check forecast dates are earlier than their target dates.
