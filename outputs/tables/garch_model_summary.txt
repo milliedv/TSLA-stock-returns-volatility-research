@@ -7,7 +7,7 @@ Distribution:      Standardized Student's t   AIC:                           131
 Method:                  Maximum Likelihood   BIC:                           13141.2
                                               No. Observations:                 2594
 Date:                      Mon, Dec 21 2026   Df Residuals:                     2593
-Time:                              21:31:26   Df Model:                            1
+Time:                              23:27:43   Df Model:                            1
                                 Mean Model                                
 ==========================================================================
                  coef    std err          t      P>|t|    95.0% Conf. Int.

@@ -7,7 +7,11 @@ import statsmodels.api as sm
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from diagnostics import diagnose_ols, calculate_vif
-from volatility import fit_garch
+from volatility import (
+    fit_garch,
+    evaluate_out_of_sample_forecasts,
+)
+import tempfile
 
 class TestEconometricUpgrade(unittest.TestCase):
     def test_diagnostics(self):
@@ -31,6 +35,60 @@ class TestEconometricUpgrade(unittest.TestCase):
         _, vol = fit_garch(returns)
         self.assertEqual(len(vol), len(returns))
         self.assertTrue((vol > 0).all())
+    def test_out_of_sample_forecasts(self):
+        rng = np.random.default_rng(21)
 
+        returns = pd.Series(
+            rng.normal(0.0003, 0.015, 500),
+            index=pd.bdate_range("2019-01-01", periods=500),
+        )
+
+        train_end = returns.index[349]
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            comparison, forecast_table = evaluate_out_of_sample_forecasts(
+                returns,
+                train_end=train_end,
+                output_dir=temp_dir,
+            )
+
+        # Check that all three models are evaluated.
+        self.assertEqual(len(comparison), 3)
+
+        expected_models = {
+            "GARCH(1,1)",
+            "GJR-GARCH(1,1)",
+            "EGARCH(1,1)",
+        }
+        self.assertEqual(set(comparison["model"]), expected_models)
+
+        # Check the out-of-sample observations.
+        self.assertEqual(len(forecast_table), 150)
+
+        # Check forecast values.
+        forecast_columns = [
+            "GARCH(1,1)_forecast_variance",
+            "GJR-GARCH(1,1)_forecast_variance",
+            "EGARCH(1,1)_forecast_variance",
+        ]
+
+        for column in forecast_columns:
+            self.assertIn(column, forecast_table.columns)
+            self.assertTrue((forecast_table[column].dropna() > 0).all())
+
+        # Check forecast dates are earlier than their target dates.
+        self.assertIn("forecast_origin_date", forecast_table.columns)
+
+        origin_dates = pd.to_datetime(
+            forecast_table["forecast_origin_date"]
+        )
+
+        self.assertTrue(
+            np.all(origin_dates.to_numpy() < forecast_table.index.to_numpy())
+        )
+
+        # Check evaluation metrics.
+        self.assertTrue(np.isfinite(comparison["MSE"]).all())
+        self.assertTrue(np.isfinite(comparison["QLIKE"]).all())
 if __name__ == "__main__":
     unittest.main()
