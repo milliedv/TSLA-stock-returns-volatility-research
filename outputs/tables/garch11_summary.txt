@@ -6,8 +6,8 @@ Vol Model:                            GARCH   Log-Likelihood:               -655
 Distribution:      Standardized Student's t   AIC:                           13111.9
 Method:                  Maximum Likelihood   BIC:                           13141.2
                                               No. Observations:                 2594
-Date:                      Mon, Dec 21 2026   Df Residuals:                     2593
-Time:                              23:27:45   Df Model:                            1
+Date:                      Tue, Dec 22 2026   Df Residuals:                     2593
+Time:                              00:59:50   Df Model:                            1
                                 Mean Model                                
 ==========================================================================
                  coef    std err          t      P>|t|    95.0% Conf. Int.
