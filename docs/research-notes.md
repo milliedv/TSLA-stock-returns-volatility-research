@@ -1,21 +1,31 @@
 # Research notes and interpretation checklist
 
-## Primary hypothesis
+## Primary research question
 
-H1: Previous-month realised volatility is associated with the subsequent monthly TSLA return.
+Is previous-month realised volatility statistically associated with the subsequent monthly TSLA return?
 
 The direction of the association is not assumed in advance. A positive or negative coefficient is an empirical result, not a recommendation.
 
-## Interpretation checklist
+## Inference and influence review
 
-1. Report coefficient magnitude and units, not only its p-value.
-2. Report HAC standard errors, confidence intervals and R-squared.
-3. Inspect the scatter plot and influential observations.
-4. Consider whether the relationship is driven by a small number of extreme months.
-5. Avoid causal language: volatility is not randomly assigned.
-6. Do not call the relationship predictive without a properly designed out-of-sample evaluation.
+1. Report coefficient magnitude, variable units, HAC standard error, p-value, 95% confidence interval and R-squared.
+2. Inspect the monthly return versus lagged-volatility scatter plot.
+3. Review Cook's distance and leverage diagnostics in `monthly_ols_influence_diagnostics.csv`.
+4. Treat the top influential observations as review flags, not automatic grounds for deletion.
+5. If conducting a sensitivity analysis, define the rule before inspecting the result and report it alongside—not instead of—the original specification.
+6. Avoid causal language: volatility is not randomly assigned.
+7. Do not describe an in-sample association as predictive without a properly designed out-of-sample evaluation.
 
-## Data provenance to complete before publication
+## Forecast evaluation checklist
+
+1. Preserve chronological ordering and ensure every forecast origin precedes its target date.
+2. Confirm that the 21-day rolling-variance benchmark uses only returns available before the forecast target.
+3. Compare the benchmark and GARCH-family models on the same valid target dates.
+4. Report both MSE and QLIKE; lower values indicate better performance within each metric, but rankings may differ.
+5. State that squared daily returns are a noisy proxy for realised variance.
+6. Do not select a model using in-sample AIC/BIC alone.
+
+## Data provenance to complete separately
 
 - TSLA price source and download date: **to be confirmed**.
 - Fama–French factor source and dataset version: **to be confirmed**.
