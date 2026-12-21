@@ -5,7 +5,7 @@ Dep. Variable:         monthly_return   R-squared:                       0.017
 Model:                            OLS   Adj. R-squared:                  0.008
 Method:                 Least Squares   F-statistic:                     1.473
 Date:                Mon, 21 Dec 2026   Prob (F-statistic):              0.227
-Time:                        06:00:36   Log-Likelihood:                 36.658
+Time:                        21:31:30   Log-Likelihood:                 36.658
 No. Observations:                 123   AIC:                            -69.32
 Df Residuals:                     121   BIC:                            -63.69
 Df Model:                           1                                         
@@ -32,7 +32,7 @@ Dep. Variable:     tsla_excess_return   R-squared:                       0.201
 Model:                            OLS   Adj. R-squared:                  0.200
 Method:                 Least Squares   F-statistic:                     170.4
 Date:                Mon, 21 Dec 2026   Prob (F-statistic):          8.30e-101
-Time:                        06:00:36   Log-Likelihood:                 5274.9
+Time:                        21:31:30   Log-Likelihood:                 5274.9
 No. Observations:                2594   AIC:                        -1.054e+04
 Df Residuals:                    2590   BIC:                        -1.052e+04
 Df Model:                           3                                         

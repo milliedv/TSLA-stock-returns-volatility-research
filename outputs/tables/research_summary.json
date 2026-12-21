@@ -5,26 +5,46 @@
   "monthly_observations_in_volatility_model": 123,
   "ff3_daily_observations": 2594,
   "volatility_model": {
-    "r_squared": 0.016503536670956276,
-    "adjusted_r_squared": 0.008375466726088132,
-    "lagged_volatility_coefficient": 0.3500676849268324,
-    "lagged_volatility_p_value": 0.2248321663244749,
+    "r_squared": 0.016503536670956498,
+    "adjusted_r_squared": 0.008375466726088354,
+    "lagged_volatility_coefficient": 0.35006768492683227,
+    "lagged_volatility_p_value": 0.2248321663244761,
     "hac_maxlags": 3
   },
+  "garch_model": {
+    "specification": "GARCH(1,1), constant mean, Student-t innovations",
+    "observations": 2594,
+    "aic": 13111.863826057823,
+    "bic": 13141.168607882204,
+    "log_likelihood": -6550.931913028911,
+    "convergence_flag": 0,
+    "parameters": {
+      "mu": 0.1491304054138291,
+      "omega": 0.20642362828478716,
+      "alpha[1]": 0.04246489843003533,
+      "beta[1]": 0.9440513708277013,
+      "nu": 3.498999801745166
+    },
+    "notes": [
+      "Decimal returns are multiplied by 100 for estimation; conditional volatility is converted back to decimal units.",
+      "AIC/BIC comparison is in-sample and is not forecast validation.",
+      "Conditional volatility is not a guaranteed trading signal."
+    ]
+  },
   "ff3_model": {
-    "r_squared": 0.2011951113530115,
-    "adjusted_r_squared": 0.20026985472523506,
+    "r_squared": 0.20119511135301138,
+    "adjusted_r_squared": 0.20026985472523495,
     "coefficients": {
-      "const": 0.0013816025660228707,
-      "mkt-rf": 1.305392502045141,
-      "smb": 0.6485559847234001,
-      "hml": -0.8333396232403387
+      "const": 0.0013816025660228714,
+      "mkt-rf": 1.3053925020451391,
+      "smb": 0.6485559847233978,
+      "hml": -0.8333396232403374
     },
     "p_values": {
-      "const": 0.023394600391199283,
-      "mkt-rf": 4.839978648808657e-70,
-      "smb": 0.0012401348547997468,
-      "hml": 3.165913279244926e-10
+      "const": 0.023394600391199227,
+      "mkt-rf": 4.839978648807692e-70,
+      "smb": 0.001240134854799779,
+      "hml": 3.165913279245099e-10
     },
     "hac_maxlags": 5
   },

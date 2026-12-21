@@ -33,3 +33,461 @@ def save_garch_outputs(returns: pd.Series, output_dir: Path) -> dict:
     summary = {"specification": "GARCH(1,1), constant mean, Student-t innovations", "observations": int(result.nobs), "aic": float(result.aic), "bic": float(result.bic), "log_likelihood": float(result.loglikelihood), "convergence_flag": int(result.convergence_flag), "parameters": {k: float(v) for k, v in result.params.items()}, "notes": ["Decimal returns are multiplied by 100 for estimation; conditional volatility is converted back to decimal units.", "AIC/BIC comparison is in-sample and is not forecast validation.", "Conditional volatility is not a guaranteed trading signal."]}
     (output_dir / "garch_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary
+
+from statsmodels.stats.diagnostic import (
+    acorr_ljungbox,
+    het_arch
+)
+
+
+def diagnose_garch(result) -> dict:
+    """
+    Diagnose standardized residuals from a fitted GARCH model.
+    """
+    import numpy as np
+
+    residuals = result.std_resid.dropna()
+
+    lb_returns = acorr_ljungbox(
+        residuals,
+        lags=[10, 20],
+        return_df=True
+    )
+
+    lb_squared = acorr_ljungbox(
+        residuals ** 2,
+        lags=[10, 20],
+        return_df=True
+    )
+
+    arch_lm = het_arch(
+        residuals,
+        nlags=10
+    )
+
+    return {
+        "ljung_box_standardized_residuals": {
+            str(k): float(v)
+            for k, v in lb_returns["lb_pvalue"].items()
+        },
+        "ljung_box_squared_residuals": {
+            str(k): float(v)
+            for k, v in lb_squared["lb_pvalue"].items()
+        },
+        "arch_lm": {
+            "statistic": float(arch_lm[0]),
+            "p_value": float(arch_lm[1])
+        }
+    }
+
+import matplotlib.pyplot as plt
+from scipy import stats
+from pathlib import Path
+
+
+def plot_garch_residual_diagnostics(result, output_dir="outputs/figures"):
+    """
+    Plot standardized GARCH residuals and Student-t Q-Q plot.
+    Save both figures for research documentation.
+    """
+
+    output_path = Path(output_dir)
+    output_path.mkdir(parents=True, exist_ok=True)
+
+    residuals = result.std_resid.dropna()
+
+    # 1. Standardized residual time-series plot
+    fig, ax = plt.subplots(figsize=(12, 5))
+
+    ax.plot(residuals.index, residuals, linewidth=0.7)
+    ax.axhline(0, linestyle="--", linewidth=1)
+    ax.axhline(2, linestyle=":", linewidth=1)
+    ax.axhline(-2, linestyle=":", linewidth=1)
+
+    ax.set_title("GARCH(1,1) Standardized Residuals")
+    ax.set_xlabel("Date")
+    ax.set_ylabel("Standardized Residual")
+    ax.grid(alpha=0.25)
+
+    fig.tight_layout()
+    fig.savefig(
+        output_path / "garch_standardized_residuals.png",
+        dpi=300,
+        bbox_inches="tight"
+    )
+    plt.close(fig)
+
+    # 2. Q-Q plot against Student-t distribution
+    nu = float(result.params["nu"])
+
+    fig, ax = plt.subplots(figsize=(7, 7))
+
+    stats.probplot(
+        residuals,
+        dist=stats.t,
+        sparams=(nu,),
+        plot=ax
+    )
+
+    ax.set_title(f"GARCH Standardized Residuals: Student-t Q-Q Plot (nu={nu:.2f})")
+    ax.set_xlabel("Theoretical Student-t Quantiles")
+    ax.set_ylabel("Sample Quantiles")
+    ax.grid(alpha=0.25)
+
+    fig.tight_layout()
+    fig.savefig(
+        output_path / "garch_student_t_qq_plot.png",
+        dpi=300,
+        bbox_inches="tight"
+    )
+    plt.close(fig)
+
+    print("GARCH residual diagnostic plots saved successfully.")
+
+import pandas as pd
+from arch import arch_model
+
+
+def compare_volatility_models(returns):
+    """
+    Compare symmetric GARCH, asymmetric GJR-GARCH,
+    and EGARCH models using Student-t innovations.
+
+    Returns a comparison DataFrame and fitted model objects.
+    """
+
+    returns_pct = returns.dropna() * 100
+
+    specifications = {
+        "GARCH(1,1)": {
+            "vol": "GARCH",
+            "p": 1,
+            "o": 0,
+            "q": 1
+        },
+        "GJR-GARCH(1,1)": {
+            "vol": "GARCH",
+            "p": 1,
+            "o": 1,
+            "q": 1
+        },
+        "EGARCH(1,1)": {
+            "vol": "EGARCH",
+            "p": 1,
+            "o": 1,
+            "q": 1
+        }
+    }
+
+    fitted_models = {}
+    comparison_rows = []
+
+    for model_name, specification in specifications.items():
+
+        model = arch_model(
+            returns_pct,
+            mean="Constant",
+            dist="t",
+            **specification
+        )
+
+        result = model.fit(
+            disp="off",
+            show_warning=False
+        )
+
+        fitted_models[model_name] = result
+
+        asymmetry_name = "gamma[1]"
+        asymmetry_coefficient = result.params.get(
+            asymmetry_name, float("nan")
+        )
+        asymmetry_pvalue = result.pvalues.get(
+            asymmetry_name, float("nan")
+        )
+
+        comparison_rows.append({
+            "model": model_name,
+            "log_likelihood": result.loglikelihood,
+            "AIC": result.aic,
+            "BIC": result.bic,
+            "convergence_flag": result.convergence_flag,
+            "asymmetry_coefficient": asymmetry_coefficient,
+            "asymmetry_pvalue": asymmetry_pvalue
+        })
+
+    comparison = pd.DataFrame(comparison_rows)
+
+    comparison = comparison.sort_values(
+        by="AIC"
+    ).reset_index(drop=True)
+
+    return comparison, fitted_models
+
+
+def save_volatility_model_comparison(
+    returns,
+    output_dir="outputs/tables"
+):
+    """
+    Save model comparison results without overwriting
+    the existing baseline GARCH output files.
+    """
+
+    from pathlib import Path
+
+    output_path = Path(output_dir)
+    output_path.mkdir(parents=True, exist_ok=True)
+
+    comparison, fitted_models = compare_volatility_models(
+        returns
+    )
+
+    comparison.to_csv(
+        output_path / "volatility_model_comparison.csv",
+        index=False
+    )
+
+    for model_name, result in fitted_models.items():
+
+        safe_name = (
+            model_name.lower()
+            .replace("-", "_")
+            .replace("(", "")
+            .replace(")", "")
+            .replace(",", "")
+        )
+
+        with open(
+            output_path / f"{safe_name}_summary.txt",
+            "w",
+            encoding="utf-8"
+        ) as file:
+            file.write(str(result.summary()))
+
+    print("\nVolatility Model Comparison")
+    print(comparison.to_string(index=False))
+    print("\nComparison files saved successfully.")
+
+    return comparison, fitted_models
+
+def evaluate_out_of_sample_forecasts(
+    returns,
+    train_end="2018-12-31",
+    output_dir="outputs/tables"
+):
+    """
+    Evaluate one-step-ahead out-of-sample volatility forecasts.
+
+    Parameters are estimated using the training sample only.
+    Parameters remain fixed during the test period, while
+    conditional variance forecasts update using newly observed returns.
+    """
+
+    import numpy as np
+    import pandas as pd
+    from pathlib import Path
+    from arch import arch_model
+
+    returns = returns.dropna().sort_index()
+    returns_pct = returns * 100
+
+    split_date = pd.Timestamp(train_end)
+
+    test_start_idx = returns.index.searchsorted(
+        split_date, side="right"
+    )
+
+    if test_start_idx <= 0 or test_start_idx >= len(returns):
+        raise ValueError("Invalid training and testing split.")
+
+    test_returns = returns_pct.iloc[test_start_idx:]
+    actual_variance = test_returns ** 2
+
+    specifications = {
+        "GARCH(1,1)": {
+            "vol": "GARCH",
+            "p": 1,
+            "o": 0,
+            "q": 1
+        },
+        "GJR-GARCH(1,1)": {
+            "vol": "GARCH",
+            "p": 1,
+            "o": 1,
+            "q": 1
+        },
+        "EGARCH(1,1)": {
+            "vol": "EGARCH",
+            "p": 1,
+            "o": 1,
+            "q": 1
+        }
+    }
+
+    output_path = Path(output_dir)
+    output_path.mkdir(parents=True, exist_ok=True)
+
+    results = []
+    forecast_table = pd.DataFrame(index=test_returns.index)
+
+    for model_name, specification in specifications.items():
+
+        model = arch_model(
+            returns_pct,
+            mean="Constant",
+            dist="t",
+            **specification
+        )
+
+        fitted = model.fit(
+            last_obs=test_start_idx,
+            disp="off",
+            show_warning=False
+        )
+
+        forecasts = fitted.forecast(
+            horizon=1,
+            start=test_start_idx - 1,
+            align="origin",
+            reindex=True
+        )
+
+        predicted_variance = forecasts.variance.iloc[
+                             test_start_idx - 1:-1, 0
+                             ]
+
+        predicted_variance.index = test_returns.index
+
+        valid = (
+            predicted_variance.notna()
+            & actual_variance.notna()
+            & (predicted_variance > 0)
+        )
+
+        predicted = predicted_variance.loc[valid]
+        actual = actual_variance.loc[valid]
+
+        mse = np.mean((actual - predicted) ** 2)
+
+        qlike = np.mean(
+            np.log(predicted) + actual / predicted
+        )
+
+        results.append({
+            "model": model_name,
+            "MSE": float(mse),
+            "QLIKE": float(qlike),
+            "test_observations": int(valid.sum()),
+            "convergence_flag": int(fitted.convergence_flag)
+        })
+
+        forecast_table[f"{model_name}_forecast_variance"] = (
+            predicted_variance
+        )
+
+    comparison = pd.DataFrame(results)
+
+    comparison = comparison.sort_values(
+        "QLIKE"
+    ).reset_index(drop=True)
+
+    comparison.to_csv(
+        output_path / "oos_forecast_comparison.csv",
+        index=False
+    )
+
+    forecast_table["actual_squared_return"] = actual_variance
+
+    forecast_table.to_csv(
+        output_path / "oos_volatility_forecasts.csv",
+        index_label="date"
+    )
+
+    print("\nOut-of-Sample Forecast Comparison")
+    print(f"Training observations: {test_start_idx}")
+    print(f"Testing observations: {len(test_returns)}")
+    print(comparison.to_string(index=False))
+    print("\nForecast outputs saved successfully.")
+
+    return comparison, forecast_table
+
+def plot_oos_forecast_comparison(
+    forecast_file="outputs/tables/oos_volatility_forecasts.csv",
+    output_dir="outputs/figures"
+):
+    """
+    Visualise actual squared returns and forecast variance.
+    A 20-day rolling average is used to make volatility
+    patterns easier to compare.
+    """
+
+    from pathlib import Path
+    import pandas as pd
+    import matplotlib.pyplot as plt
+
+    forecast_path = Path(forecast_file)
+    output_path = Path(output_dir)
+    output_path.mkdir(parents=True, exist_ok=True)
+
+    data = pd.read_csv(
+        forecast_path,
+        parse_dates=["date"],
+        index_col="date"
+    )
+
+    data.index.name = "Date"
+
+    columns = {
+        "actual_squared_return": "Actual squared returns",
+        "GARCH(1,1)_forecast_variance": "GARCH(1,1)",
+        "GJR-GARCH(1,1)_forecast_variance": "GJR-GARCH(1,1)",
+        "EGARCH(1,1)_forecast_variance": "EGARCH(1,1)"
+    }
+
+    missing_columns = [
+        col for col in columns if col not in data.columns
+    ]
+
+    if missing_columns:
+        raise ValueError(
+            f"Missing columns in forecast file: {missing_columns}"
+        )
+
+    fig, ax = plt.subplots(figsize=(14, 6))
+
+    for column, label in columns.items():
+        smoothed = data[column].rolling(
+            window=20,
+            min_periods=20
+        ).mean()
+
+        ax.plot(
+            smoothed.index,
+            smoothed,
+            linewidth=1.5,
+            label=label
+        )
+
+    ax.set_title(
+        "TSLA Out-of-Sample Volatility Forecast Comparison"
+    )
+    ax.set_xlabel("Date")
+    ax.set_ylabel("20-Day Rolling Average Variance Proxy ((%)²)")
+    ax.legend(frameon=False)
+    ax.grid(alpha=0.25)
+
+    fig.tight_layout()
+
+    fig.savefig(
+        output_path / "oos_volatility_forecast_comparison.png",
+        dpi=300,
+        bbox_inches="tight"
+    )
+
+    plt.close(fig)
+
+    print(
+        "Forecast comparison chart saved successfully:"
+        "\noutputs/figures/oos_volatility_forecast_comparison.png"
+    )
