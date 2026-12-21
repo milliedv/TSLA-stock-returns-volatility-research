@@ -1,0 +1,37 @@
+{
+  "sample_start": "2010-06-29",
+  "sample_end": "2020-10-16",
+  "daily_observations_after_cleaning": 2595,
+  "monthly_observations_in_volatility_model": 123,
+  "ff3_daily_observations": 2594,
+  "volatility_model": {
+    "r_squared": 0.016503536670956276,
+    "adjusted_r_squared": 0.008375466726088132,
+    "lagged_volatility_coefficient": 0.3500676849268324,
+    "lagged_volatility_p_value": 0.2248321663244749,
+    "hac_maxlags": 3
+  },
+  "ff3_model": {
+    "r_squared": 0.2011951113530115,
+    "adjusted_r_squared": 0.20026985472523506,
+    "coefficients": {
+      "const": 0.0013816025660228707,
+      "mkt-rf": 1.305392502045141,
+      "smb": 0.6485559847234001,
+      "hml": -0.8333396232403387
+    },
+    "p_values": {
+      "const": 0.023394600391199283,
+      "mkt-rf": 4.839978648808657e-70,
+      "smb": 0.0012401348547997468,
+      "hml": 3.165913279244926e-10
+    },
+    "hac_maxlags": 5
+  },
+  "caveats": [
+    "Historical sample ends on 2020-10-16; results are not current-market estimates.",
+    "The monthly volatility measure is within-month daily-return standard deviation scaled by sqrt(21).",
+    "The regressions are observational and do not establish causality or reliable out-of-sample predictability.",
+    "The uploaded source data provenance and redistribution rights must be verified before public GitHub publication."
+  ]
+}

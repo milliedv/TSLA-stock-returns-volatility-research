@@ -1,0 +1,55 @@
+MONTHLY RETURN / LAGGED VOLATILITY MODEL (HAC SEs)
+                            OLS Regression Results                            
+==============================================================================
+Dep. Variable:         monthly_return   R-squared:                       0.017
+Model:                            OLS   Adj. R-squared:                  0.008
+Method:                 Least Squares   F-statistic:                     1.473
+Date:                Mon, 21 Dec 2026   Prob (F-statistic):              0.227
+Time:                        06:00:36   Log-Likelihood:                 36.658
+No. Observations:                 123   AIC:                            -69.32
+Df Residuals:                     121   BIC:                            -63.69
+Df Model:                           1                                         
+Covariance Type:                  HAC                                         
+=====================================================================================
+                        coef    std err          z      P>|z|      [0.025      0.975]
+-------------------------------------------------------------------------------------
+const                 0.0011      0.044      0.024      0.981      -0.086       0.088
+lagged_volatility     0.3501      0.288      1.214      0.225      -0.215       0.915
+==============================================================================
+Omnibus:                       42.241   Durbin-Watson:                   1.858
+Prob(Omnibus):                  0.000   Jarque-Bera (JB):               95.816
+Skew:                           1.388   Prob(JB):                     1.56e-21
+Kurtosis:                       6.315   Cond. No.                         15.4
+==============================================================================
+
+Notes:
+[1] Standard Errors are heteroscedasticity and autocorrelation robust (HAC) using 3 lags and without small sample correction
+
+DAILY FAMA-FRENCH THREE-FACTOR MODEL (HAC SEs)
+                            OLS Regression Results                            
+==============================================================================
+Dep. Variable:     tsla_excess_return   R-squared:                       0.201
+Model:                            OLS   Adj. R-squared:                  0.200
+Method:                 Least Squares   F-statistic:                     170.4
+Date:                Mon, 21 Dec 2026   Prob (F-statistic):          8.30e-101
+Time:                        06:00:36   Log-Likelihood:                 5274.9
+No. Observations:                2594   AIC:                        -1.054e+04
+Df Residuals:                    2590   BIC:                        -1.052e+04
+Df Model:                           3                                         
+Covariance Type:                  HAC                                         
+==============================================================================
+                 coef    std err          z      P>|z|      [0.025      0.975]
+------------------------------------------------------------------------------
+const          0.0014      0.001      2.267      0.023       0.000       0.003
+mkt-rf         1.3054      0.074     17.692      0.000       1.161       1.450
+smb            0.6486      0.201      3.229      0.001       0.255       1.042
+hml           -0.8333      0.132     -6.290      0.000      -1.093      -0.574
+==============================================================================
+Omnibus:                      510.879   Durbin-Watson:                   2.019
+Prob(Omnibus):                  0.000   Jarque-Bera (JB):             6123.633
+Skew:                           0.573   Prob(JB):                         0.00
+Kurtosis:                      10.439   Cond. No.                         187.
+==============================================================================
+
+Notes:
+[1] Standard Errors are heteroscedasticity and autocorrelation robust (HAC) using 5 lags and without small sample correction

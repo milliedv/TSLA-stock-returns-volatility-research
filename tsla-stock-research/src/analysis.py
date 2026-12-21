@@ -1,0 +1,181 @@
+"""Reproducible TSLA stock-return and volatility research pipeline."""
+from __future__ import annotations
+
+from pathlib import Path
+import json
+import warnings
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import statsmodels.api as sm
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data"
+OUTPUTS = ROOT / "outputs"
+FIGURES = OUTPUTS / "figures"
+TABLES = OUTPUTS / "tables"
+
+
+def load_tsla(path: Path | None = None) -> pd.DataFrame:
+    """Load, validate, sort and calculate daily adjusted-price returns."""
+    path = path or DATA / "tsla_prc.csv"
+    df = pd.read_csv(path)
+    required = {"Date", "Adj Close"}
+    missing = required.difference(df.columns)
+    if missing:
+        raise ValueError(f"TSLA file is missing required columns: {sorted(missing)}")
+    df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
+    df["Adj Close"] = pd.to_numeric(df["Adj Close"], errors="coerce")
+    df = df.dropna(subset=["Date", "Adj Close"]).copy()
+    df = df[df["Adj Close"] > 0]
+    df = df.sort_values("Date").drop_duplicates("Date", keep="last")
+    df = df.set_index("Date")
+    df["daily_return"] = df["Adj Close"].pct_change(fill_method=None)
+    return df
+
+
+def build_monthly(tsla: pd.DataFrame) -> pd.DataFrame:
+    """Calculate monthly return and realised volatility from daily returns.
+
+    Volatility is the within-month standard deviation of daily returns scaled
+    by sqrt(21), i.e. an approximate monthly volatility measure.
+    """
+    monthly_price = tsla["Adj Close"].resample("ME").last().dropna()
+    monthly_return = monthly_price.pct_change(fill_method=None).rename("monthly_return")
+    monthly_vol = (
+        tsla["daily_return"].resample("ME").std() * np.sqrt(21)
+    ).rename("monthly_volatility")
+    monthly = pd.concat([monthly_return, monthly_vol], axis=1).dropna()
+    monthly["lagged_volatility"] = monthly["monthly_volatility"].shift(1)
+    monthly["year"] = monthly.index.year
+    monthly = monthly.dropna(subset=["lagged_volatility"])
+    return monthly
+
+
+def fit_volatility_model(monthly: pd.DataFrame):
+    """OLS of monthly return on previous month's realised volatility, HAC SEs."""
+    x = sm.add_constant(monthly["lagged_volatility"])
+    return sm.OLS(monthly["monthly_return"], x).fit(
+        cov_type="HAC", cov_kwds={"maxlags": 3}
+    )
+
+
+def fit_ff3(tsla: pd.DataFrame, ff_path: Path | None = None):
+    """Daily Fama-French three-factor regression with HAC standard errors."""
+    ff_path = ff_path or DATA / "ff_daily.csv"
+    ff = pd.read_csv(ff_path)
+    ff["Date"] = pd.to_datetime(ff["Date"], errors="coerce")
+    ff = ff.dropna(subset=["Date"]).set_index("Date").sort_index()
+    cols = ["mkt-rf", "smb", "hml", "rf"]
+    missing = set(cols).difference(ff.columns)
+    if missing:
+        raise ValueError(f"Factor file is missing columns: {sorted(missing)}")
+    joined = tsla[["daily_return"]].join(ff[cols], how="inner").dropna()
+    joined["tsla_excess_return"] = joined["daily_return"] - joined["rf"]
+    x = sm.add_constant(joined[["mkt-rf", "smb", "hml"]])
+    model = sm.OLS(joined["tsla_excess_return"], x).fit(
+        cov_type="HAC", cov_kwds={"maxlags": 5}
+    )
+    return model, joined
+
+
+def save_figures(tsla: pd.DataFrame, monthly: pd.DataFrame) -> None:
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    plt.figure(figsize=(11, 5))
+    plt.plot(tsla.index, tsla["Adj Close"], linewidth=1.4)
+    plt.title("Tesla (TSLA) Adjusted Closing Price")
+    plt.xlabel("Date"); plt.ylabel("Adjusted close (USD)"); plt.grid(alpha=.25)
+    plt.tight_layout(); plt.savefig(FIGURES / "tsla_adjusted_price.png", dpi=180); plt.close()
+
+    wealth = (1 + tsla["daily_return"].fillna(0)).cumprod()
+    drawdown = wealth / wealth.cummax() - 1
+    plt.figure(figsize=(11, 4))
+    plt.fill_between(drawdown.index, drawdown.values, 0, alpha=.35)
+    plt.title("TSLA Historical Drawdown"); plt.xlabel("Date"); plt.ylabel("Drawdown")
+    plt.grid(alpha=.25); plt.tight_layout()
+    plt.savefig(FIGURES / "tsla_drawdown.png", dpi=180); plt.close()
+
+    plt.figure(figsize=(10, 5))
+    plt.scatter(monthly["lagged_volatility"], monthly["monthly_return"], alpha=.7)
+    plt.title("Monthly TSLA Returns vs. Previous-Month Volatility")
+    plt.xlabel("Previous-month realised volatility (monthly-scaled)")
+    plt.ylabel("Monthly return"); plt.grid(alpha=.25); plt.tight_layout()
+    plt.savefig(FIGURES / "returns_vs_lagged_volatility.png", dpi=180); plt.close()
+
+    plt.figure(figsize=(11, 4))
+    plt.plot(monthly.index, monthly["monthly_volatility"], linewidth=1.2)
+    plt.title("TSLA Monthly Realised Volatility")
+    plt.xlabel("Date"); plt.ylabel("Monthly-scaled volatility"); plt.grid(alpha=.25)
+    plt.tight_layout(); plt.savefig(FIGURES / "monthly_volatility.png", dpi=180); plt.close()
+
+
+def model_table(model, name: str) -> pd.DataFrame:
+    return pd.DataFrame({
+        "term": model.params.index,
+        "coefficient": model.params.values,
+        "robust_std_error": model.bse.values,
+        "t_statistic": model.tvalues.values,
+        "p_value": model.pvalues.values,
+    }).assign(model=name)
+
+
+def main() -> None:
+    TABLES.mkdir(parents=True, exist_ok=True)
+    tsla = load_tsla()
+    monthly = build_monthly(tsla)
+    vol_model = fit_volatility_model(monthly)
+    ff_model, ff_sample = fit_ff3(tsla)
+
+    # Save analysis-ready datasets and regression tables.
+    tsla.to_csv(TABLES / "tsla_daily_clean.csv")
+    monthly.to_csv(TABLES / "tsla_monthly_metrics.csv")
+    pd.concat([
+        model_table(vol_model, "Monthly return ~ lagged volatility"),
+        model_table(ff_model, "Daily Fama-French 3-factor"),
+    ], ignore_index=True).to_csv(TABLES / "regression_coefficients.csv", index=False)
+
+    summary = {
+        "sample_start": str(tsla.index.min().date()),
+        "sample_end": str(tsla.index.max().date()),
+        "daily_observations_after_cleaning": int(len(tsla)),
+        "monthly_observations_in_volatility_model": int(len(monthly)),
+        "ff3_daily_observations": int(len(ff_sample)),
+        "volatility_model": {
+            "r_squared": float(vol_model.rsquared),
+            "adjusted_r_squared": float(vol_model.rsquared_adj),
+            "lagged_volatility_coefficient": float(vol_model.params["lagged_volatility"]),
+            "lagged_volatility_p_value": float(vol_model.pvalues["lagged_volatility"]),
+            "hac_maxlags": 3,
+        },
+        "ff3_model": {
+            "r_squared": float(ff_model.rsquared),
+            "adjusted_r_squared": float(ff_model.rsquared_adj),
+            "coefficients": {k: float(v) for k, v in ff_model.params.items()},
+            "p_values": {k: float(v) for k, v in ff_model.pvalues.items()},
+            "hac_maxlags": 5,
+        },
+        "caveats": [
+            "Historical sample ends on 2020-10-16; results are not current-market estimates.",
+            "The monthly volatility measure is within-month daily-return standard deviation scaled by sqrt(21).",
+            "The regressions are observational and do not establish causality or reliable out-of-sample predictability.",
+            "The uploaded source data provenance and redistribution rights must be verified before public GitHub publication.",
+        ],
+    }
+    (TABLES / "research_summary.json").write_text(json.dumps(summary, indent=2))
+    save_figures(tsla, monthly)
+
+    with open(TABLES / "model_summaries.txt", "w", encoding="utf-8") as f:
+        f.write("MONTHLY RETURN / LAGGED VOLATILITY MODEL (HAC SEs)\n")
+        f.write(vol_model.summary().as_text())
+        f.write("\n\nDAILY FAMA-FRENCH THREE-FACTOR MODEL (HAC SEs)\n")
+        f.write(ff_model.summary().as_text())
+
+    print("Research pipeline completed.")
+    print(f"Sample: {summary['sample_start']} to {summary['sample_end']}")
+    print(f"Daily observations: {len(tsla)} | Monthly model observations: {len(monthly)} | FF3 observations: {len(ff_sample)}")
+    print(f"Monthly lagged-vol coefficient: {vol_model.params['lagged_volatility']:.6f} (p={vol_model.pvalues['lagged_volatility']:.4g})")
+    print(f"FF3 R-squared: {ff_model.rsquared:.4f}")
+
+if __name__ == "__main__":
+    main()
