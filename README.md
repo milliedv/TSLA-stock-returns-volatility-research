@@ -45,7 +45,7 @@ The primary model is:
 R_t = \alpha + \beta RV_{t-1} + \varepsilon_t
 \]
 
-HAC standard errors use three lags. The daily Fama–French three-factor model uses five-lag HAC standard errors. The pipeline reports coefficient estimates, robust standard errors, p-values and 95% confidence intervals.
+HAC standard errors use three lags. The daily Fama–French three-factor model uses five-lag HAC standard errors. The pipeline reports coefficient estimates, robust standard errors, p-values and 95% confidence intervals. It also exports Cook's distance/leverage diagnostics and a leave-one-month-out sensitivity table for the primary monthly OLS model.
 
 Diagnostics include Breusch–Pagan, Breusch–Godfrey, Jarque–Bera, Durbin–Watson and Ramsey RESET tests. VIF is calculated for the factor regressors. Monthly OLS influence statistics, including Cook's distance, are exported for review; influential observations are flagged for investigation, not automatically removed.
 
