@@ -9,6 +9,8 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import statsmodels.api as sm
+from diagnostics import diagnose_ols, calculate_vif
+from volatility import save_garch_outputs
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -126,6 +128,15 @@ def main() -> None:
     monthly = build_monthly(tsla)
     vol_model = fit_volatility_model(monthly)
     ff_model, ff_sample = fit_ff3(tsla)
+    monthly_exog = sm.add_constant(monthly[['lagged_volatility']])
+    ff_exog = sm.add_constant(ff_sample[['mkt-rf', 'smb', 'hml']])
+    diagnostics = {
+        'monthly_ols': diagnose_ols(vol_model, monthly_exog, bg_lags=3),
+        'fama_french_3_factor': diagnose_ols(ff_model, ff_exog, bg_lags=5),
+    }
+    (TABLES / 'ols_diagnostics.json').write_text(json.dumps(diagnostics, indent=2))
+    calculate_vif(ff_exog).to_csv(TABLES / 'ff3_vif.csv', index=False)
+    garch_summary = save_garch_outputs(tsla['daily_return'], TABLES)
 
     # Save analysis-ready datasets and regression tables.
     tsla.to_csv(TABLES / "tsla_daily_clean.csv")
@@ -148,6 +159,7 @@ def main() -> None:
             "lagged_volatility_p_value": float(vol_model.pvalues["lagged_volatility"]),
             "hac_maxlags": 3,
         },
+        "garch_model": garch_summary,
         "ff3_model": {
             "r_squared": float(ff_model.rsquared),
             "adjusted_r_squared": float(ff_model.rsquared_adj),
@@ -176,6 +188,7 @@ def main() -> None:
     print(f"Daily observations: {len(tsla)} | Monthly model observations: {len(monthly)} | FF3 observations: {len(ff_sample)}")
     print(f"Monthly lagged-vol coefficient: {vol_model.params['lagged_volatility']:.6f} (p={vol_model.pvalues['lagged_volatility']:.4g})")
     print(f"FF3 R-squared: {ff_model.rsquared:.4f}")
+    print("GARCH(1,1) AIC:", round(garch_summary["aic"], 3), "convergence flag:", garch_summary["convergence_flag"])
 
 if __name__ == "__main__":
     main()
