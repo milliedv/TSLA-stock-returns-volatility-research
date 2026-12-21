@@ -1,171 +1,94 @@
 # Tesla (TSLA): Stock Returns, Financial Econometrics & Volatility Forecasting
 
-**Research Area:** Quantitative Finance · Financial Econometrics · Time-Series Analysis
-**Tools:** Python · Pandas · NumPy · Statsmodels · ARCH · Matplotlib
-**Sample Period:** 29 June 2010 – 16 October 2020
+**Research area:** Quantitative Finance · Financial Econometrics · Time-Series Analysis  
+**Tools:** Python · pandas · NumPy · statsmodels · ARCH · Matplotlib · Jupyter  
+**Historical sample:** 29 June 2010 – 16 October 2020
 
----
+## Project overview
 
-## 1. Project Overview
+This project studies Tesla's historical equity returns and conditional volatility through a reproducible Python research workflow. It combines monthly return analysis, a daily Fama–French three-factor benchmark, econometric diagnostics, GARCH-family estimation and chronological out-of-sample forecast evaluation.
 
-This project investigates the behaviour of Tesla (TSLA) stock returns and conditional volatility using financial econometric methods and Python.
-
-The research examines three main questions:
+The work is structured around three questions:
 
 1. Is previous-month realised volatility statistically associated with subsequent monthly TSLA returns?
-2. How are TSLA daily excess returns associated with the Fama–French market, size and value factors?
-3. How effectively do alternative GARCH-family models capture and forecast time-varying volatility in TSLA daily returns?
+2. How are TSLA daily excess returns associated with the market, size and value factors?
+3. Do GARCH-family forecasts outperform a simple rolling-variance benchmark under more than one loss function?
 
-The analysis combines monthly OLS regression with HAC inference, Fama–French three-factor modelling, econometric diagnostics, conditional-volatility estimation and out-of-sample forecast evaluation.
+The project is an academic research exercise. It is not an investment recommendation, trading strategy or current-market forecast.
 
-The project emphasises reproducible analysis, statistical interpretation and model evaluation rather than investment recommendations or trading signals.
+## Research highlights
 
-## 2. Data and Research Scope
+- **Monthly OLS:** 123 observations; lagged-volatility coefficient 0.3501, HAC p-value 0.2248 and R² 0.017. The coefficient is not statistically significant at the 5% level in this specification.
+- **Fama–French three-factor model:** 2,594 daily observations and in-sample R² of 0.2012. This is an explanatory benchmark, not a causal result.
+- **Volatility models:** GARCH(1,1), GJR-GARCH(1,1) and EGARCH(1,1) estimated with Student-t innovations and compared using AIC/BIC.
+- **Forecast evaluation:** one-step-ahead forecasts assessed using MSE and QLIKE against squared daily returns as a noisy variance proxy. A 21-day rolling-variance benchmark is included in the updated pipeline.
 
-The analysis uses historical TSLA adjusted-price data covering **29 June 2010 to 16 October 2020**.
+The existing checked-in OOS comparison file reflects the original three GARCH models. Run the updated pipeline to regenerate the comparison including the rolling benchmark before relying on the updated ranking.
 
-The original research window is retained to preserve the historical coursework dataset and maintain consistency across the analysis.
+## Methods
 
-### Data preparation
+### 1. Data preparation and monthly measures
 
-The data pipeline includes:
-
-- Date and adjusted-price validation.
-- Removal of invalid and non-positive price observations.
-- Chronological sorting and duplicate-date handling.
-- Calculation of daily simple returns from adjusted closing prices.
-- Construction of monthly return and realised-volatility measures.
-- Alignment of TSLA excess returns with Fama–French factor observations.
-
-The factor regression uses overlapping dates only.
-
-**Data provenance:** The original data files were supplied with the coursework materials. The original provider, citation requirements and redistribution licence should be verified before public redistribution. Raw data should be excluded if the applicable licence does not permit publication.
-
-## 3. Methodology
-
-### 3.1 Monthly Returns and Realised Volatility
-
-Monthly returns are calculated using month-end adjusted prices.
-
-Monthly realised volatility is measured as the within-month standard deviation of daily returns, scaled by the square root of 21:
+Daily simple returns are calculated from adjusted closing prices. Monthly returns use month-end adjusted prices. Monthly realised volatility is the within-month standard deviation of daily returns scaled by √21:
 
 \[
 RV_t = \sigma(r_{d,t})\sqrt{21}
 \]
 
-The analysis uses lagged monthly realised volatility to examine its statistical association with subsequent monthly returns.
+The primary monthly regression uses previous-month realised volatility as the explanatory variable.
 
-### 3.2 OLS Regression with HAC Inference
+### 2. OLS and robust inference
 
-The primary monthly regression is:
+The primary model is:
 
 \[
 R_t = \alpha + \beta RV_{t-1} + \varepsilon_t
 \]
 
-Heteroskedasticity and autocorrelation consistent (HAC) standard errors are estimated using three lags.
+HAC standard errors use three lags. The daily Fama–French three-factor model uses five-lag HAC standard errors. The pipeline reports coefficient estimates, robust standard errors, p-values and 95% confidence intervals.
 
-The analysis also includes:
+Diagnostics include Breusch–Pagan, Breusch–Godfrey, Jarque–Bera, Durbin–Watson and Ramsey RESET tests. VIF is calculated for the factor regressors. Monthly OLS influence statistics, including Cook's distance, are exported for review; influential observations are flagged for investigation, not automatically removed.
 
-- Breusch–Pagan heteroskedasticity test.
-- Breusch–Godfrey serial-correlation test.
-- Jarque–Bera normality test.
-- Durbin–Watson statistic.
-- Ramsey RESET specification test.
-- Variance Inflation Factor (VIF) where applicable.
+### 3. Conditional-volatility models
 
-These diagnostics support model assessment but do not establish that a specification is universally correct.
+The baseline GARCH(1,1) model uses Student-t innovations. Normal and Student-t innovation distributions are compared using in-sample AIC/BIC. The model comparison also includes GJR-GARCH(1,1) and EGARCH(1,1).
 
-### 3.3 Fama–French Three-Factor Model
+Residual assessment includes standardised-residual and squared-residual Ljung–Box tests, ARCH-LM, a residual time-series plot and a Student-t Q-Q plot.
 
-The daily TSLA excess-return regression is specified as:
+### 4. Out-of-sample forecast evaluation
 
-\[
-R_{TSLA,t}-R_{f,t}
-=
-\alpha+
-\beta_m(MKT-RF)_t+
-\beta_s SMB_t+
-\beta_h HML_t+
-\varepsilon_t
-\]
+The training sample ends on 31 December 2018. The remaining observations form the test period. GARCH-family parameters are estimated on the training sample and held fixed, while one-step-ahead conditional variance forecasts update as new returns become available.
 
-Five-lag HAC standard errors are used.
+The updated pipeline also includes a **21-day rolling sample-variance benchmark**. Its forecast for date *t* uses only returns observed through *t − 1*, avoiding look-ahead leakage.
 
-The model examines the relationship between TSLA excess returns and the market, size and value factors. The pipeline assumes decimal-return units; factor data documentation and units should be verified before interpreting coefficient magnitudes.
+Forecasts are evaluated with:
 
-### 3.4 GARCH Conditional-Volatility Modelling
+- **MSE:** penalises squared forecast errors.
+- **QLIKE:** a variance-oriented loss function that provides a complementary ranking.
 
-A baseline GARCH(1,1) model with Student-t innovations is estimated to capture time-varying conditional volatility.
+Squared daily returns are used as a proxy for realised variance. They are not equivalent to intraday realised variance. Model rankings can differ by loss function, so no single metric should be treated as definitive.
 
-The analysis also compares three volatility specifications:
+## Selected historical findings
 
-- GARCH(1,1)
-- GJR-GARCH(1,1)
-- EGARCH(1,1)
+The following values describe the original three-model run and should be regenerated after pulling the benchmark update.
 
-Normal and Student-t innovation distributions are also compared for the baseline GARCH specification using in-sample AIC and BIC.
-
-Returns are multiplied by 100 for model estimation, with conditional volatility converted back to decimal units.
-
-Model assessment includes:
-
-- Convergence checks.
-- Standardised-residual diagnostics.
-- Ljung–Box tests on standardised residuals and squared residuals.
-- ARCH-LM testing.
-- Student-t Q-Q plot.
-
-### 3.5 Out-of-Sample Volatility Forecasting
-
-The three GARCH-family models are evaluated using a chronological training and testing split.
-
-The training sample ends on 31 December 2018, with the remaining observations used for out-of-sample evaluation.
-
-One-step-ahead conditional variance forecasts are compared using:
-
-- Mean Squared Error (MSE).
-- Quasi-Likelihood (QLIKE).
-
-The evaluation uses squared daily returns as a proxy for realised variance, rather than intraday realised volatility.
-
-Model parameters are estimated on the training sample and held fixed during the test period, while conditional variance forecasts update using newly observed returns.
-
-Both evaluation metrics are reported because model rankings may differ depending on the loss function.
-
-## 4. Key Empirical Findings
-
-### 4.1 Monthly Volatility and Returns
-
-The monthly OLS regression reports:
+### Monthly OLS
 
 | Metric | Result |
 |---|---:|
 | Observations | 123 |
 | Lagged-volatility coefficient | 0.3501 |
 | HAC p-value | 0.2248 |
-| R-squared | 0.017 |
+| R² | 0.017 |
 
-The lagged-volatility coefficient is positive but not statistically significant at the 5% level.
-
-The results do not provide sufficient evidence of a statistically significant relationship between previous-month realised volatility and subsequent monthly TSLA returns in this specification.
-
-### 4.2 Fama–French Three-Factor Regression
-
-The daily three-factor regression reports:
+### Fama–French three-factor model
 
 | Metric | Result |
 |---|---:|
 | Observations | 2,594 |
-| R-squared | 0.2012 |
+| R² | 0.2012 |
 
-The model explains approximately 20.12% of the in-sample variation in daily TSLA excess returns.
-
-This result describes the explanatory performance of the selected three-factor specification and should not be interpreted as evidence of causal relationships.
-
-### 4.3 Volatility Model Comparison
-
-The in-sample model comparison reports:
+### Original GARCH-family comparison
 
 | Model | AIC | BIC |
 |---|---:|---:|
@@ -173,18 +96,9 @@ The in-sample model comparison reports:
 | GARCH(1,1) | 13,111.86 | 13,141.17 |
 | GJR-GARCH(1,1) | 13,113.29 | 13,148.46 |
 
-EGARCH has the lowest in-sample AIC among the three specifications.
+EGARCH had the lowest in-sample AIC in the original run. The estimated asymmetry terms for EGARCH and GJR-GARCH were not statistically significant at 5%.
 
-However, the estimated asymmetry coefficient is not statistically significant at the 5% level for either EGARCH or GJR-GARCH:
-
-- EGARCH asymmetry coefficient: -0.0174; p-value: 0.2533.
-- GJR-GARCH asymmetry coefficient: 0.0106; p-value: 0.5651.
-
-Therefore, the model comparison does not provide statistically significant evidence of asymmetric volatility effects in these specifications.
-
-### 4.4 Out-of-Sample Forecast Evaluation
-
-The out-of-sample evaluation covers 453 daily observations.
+### Original out-of-sample comparison
 
 | Model | MSE | QLIKE |
 |---|---:|---:|
@@ -192,117 +106,80 @@ The out-of-sample evaluation covers 453 daily observations.
 | GJR-GARCH(1,1) | **2,682.36** | 3.9984 |
 | EGARCH(1,1) | 2,688.80 | 4.0107 |
 
-The GJR-GARCH model achieves the lowest MSE, while the baseline GARCH model achieves the lowest QLIKE.
+These original results illustrate that the model with the lowest MSE need not have the lowest QLIKE. Regenerate the outputs after adding the rolling benchmark.
 
-Consequently, no single model dominates across both evaluation metrics.
-
-These findings illustrate the importance of evaluating volatility forecasts using multiple loss functions rather than relying exclusively on in-sample information criteria.
-
-## 5. GARCH Residual Diagnostics
-
-The baseline GARCH model's diagnostic results include:
-
-| Diagnostic | p-value |
-|---|---:|
-| Ljung–Box: standardised residuals, lag 10 | 0.9647 |
-| Ljung–Box: standardised residuals, lag 20 | 0.9937 |
-| Ljung–Box: squared residuals, lag 10 | 0.1185 |
-| Ljung–Box: squared residuals, lag 20 | 0.4936 |
-| ARCH-LM | 0.1843 |
-
-At the 5% significance level, these tests do not indicate statistically significant remaining serial correlation or ARCH effects in the tested residual specifications.
-
-This does not establish perfect model specification; residual diagnostics should be interpreted alongside model assumptions and other evidence.
-
-## 6. Repository Structure
+## Repository structure
 
 ```text
-tsla-stock-research/
-│
-├── data/
-│
+tsla-stock-returns-volatility-research/
+├── data/                       # Historical input datasets
 ├── docs/
-│   └── econometric-methodology.md
-│
+│   ├── econometric-methodology.md
+│   ├── portfolio-summary.md
+│   └── research-notes.md
 ├── notebooks/
+│   ├── TSLA_Stock_Analysis.ipynb
 │   └── 02_Econometric_Diagnostics_GARCH.ipynb
-│
 ├── outputs/
 │   ├── figures/
 │   └── tables/
-│
 ├── src/
 │   ├── analysis.py
 │   ├── diagnostics.py
 │   └── volatility.py
-│
 ├── tests/
 │   ├── test_analysis.py
 │   └── test_econometric_upgrade.py
-│
 ├── requirements.txt
 └── README.md
 ```
 
-## 7. Reproducibility
+## Key visual outputs
 
-### Environment setup
+The pipeline writes figures to `outputs/figures/`, including:
 
-```bash
-python -m venv .venv
-```
+- `tsla_adjusted_price.png` — historical adjusted price.
+- `monthly_volatility.png` — monthly realised volatility.
+- `garch_standardized_residuals.png` and `garch_student_t_qq_plot.png` — residual diagnostics.
+- `oos_volatility_forecast_comparison.png` — smoothed out-of-sample variance comparison.
 
-Windows PowerShell:
+Tables and machine-readable summaries are saved to `outputs/tables/`, including regression coefficients with confidence intervals, OLS influence diagnostics, GARCH comparisons, forecast metrics and the research summary.
+
+## Reproducibility
+
+Use Python 3.12 and create an isolated environment:
 
 ```powershell
+python -m venv .venv
 .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-Install dependencies:
+Run the full pipeline from the repository root:
 
-```bash
-pip install -r requirements.txt
-```
-
-Run the research pipeline:
-
-```bash
+```powershell
 python src/analysis.py
 ```
 
-Run automated tests:
+Run the automated tests:
 
-```bash
+```powershell
 python -m unittest discover -s tests -v
 ```
 
-The pipeline generates model summaries, diagnostic results, forecast tables and research visualisations in the `outputs/` directory.
+The pipeline regenerates the analysis tables and figures. The diagnostics/GARCH notebook is designed to inspect those generated outputs; run the pipeline first.
 
-## 8. Limitations and Research Integrity
+## Limitations and research integrity
 
-Several limitations should be considered when interpreting the findings:
-
-- The historical sample ends in October 2020 and does not represent current TSLA market behaviour.
-- The monthly regression uses a relatively small sample of 123 observations.
-- HAC standard errors do not resolve omitted-variable bias, non-stationarity or incorrect data units.
-- The Fama–French regression is an explanatory benchmark, not a causal model.
+- The sample ends on 16 October 2020 and does not describe current TSLA market behaviour.
+- The monthly regression contains 123 observations and may be sensitive to influential months.
+- HAC standard errors do not solve omitted-variable bias, non-stationarity or incorrect data units.
+- The regressions are observational and do not establish causality.
 - Squared daily returns are a noisy proxy for realised variance.
-- In-sample model fit does not establish out-of-sample forecasting superiority.
-- Forecast rankings depend on the selected evaluation metric.
-- The absence of statistically significant asymmetry estimates should not be interpreted as proof that asymmetric volatility effects never occur.
-- Original data provenance, licensing and third-party coursework components must be acknowledged appropriately.
+- The rolling benchmark and GARCH forecasts use historical information only; forecast performance remains specific to this sample and evaluation design.
+- In-sample AIC/BIC is not a substitute for out-of-sample validation.
+- Data provenance, third-party attribution and redistribution permissions must be confirmed separately before public redistribution of raw data.
 
-This project is an academic quantitative-finance research exercise. It is not investment advice or a trading strategy.
+## Skills demonstrated
 
-## 9. Skills Demonstrated
-
-- Financial data cleaning and time-series preparation.
-- Python-based quantitative analysis.
-- OLS regression and HAC inference.
-- Fama–French factor modelling.
-- Econometric residual and specification diagnostics.
-- Multicollinearity assessment using VIF.
-- GARCH-family volatility estimation.
-- In-sample model selection using AIC and BIC.
-- Out-of-sample forecast evaluation using MSE and QLIKE.
-- Reproducible research workflows, automated testing and Git version control.
+Financial data engineering · Time-series analysis · OLS and HAC inference · Fama–French factor modelling · Econometric diagnostics · Influence analysis · GARCH-family estimation · Volatility forecasting · MSE and QLIKE evaluation · Automated testing · Reproducible research · Git/GitHub.
