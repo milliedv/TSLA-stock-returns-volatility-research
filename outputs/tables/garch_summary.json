@@ -1,0 +1,20 @@
+{
+  "specification": "GARCH(1,1), constant mean, Student-t innovations",
+  "observations": 2594,
+  "aic": 13111.863826057823,
+  "bic": 13141.168607882204,
+  "log_likelihood": -6550.931913028911,
+  "convergence_flag": 0,
+  "parameters": {
+    "mu": 0.1491304054138291,
+    "omega": 0.20642362828478716,
+    "alpha[1]": 0.04246489843003533,
+    "beta[1]": 0.9440513708277013,
+    "nu": 3.498999801745166
+  },
+  "notes": [
+    "Decimal returns are multiplied by 100 for estimation; conditional volatility is converted back to decimal units.",
+    "AIC/BIC comparison is in-sample and is not forecast validation.",
+    "Conditional volatility is not a guaranteed trading signal."
+  ]
+}
