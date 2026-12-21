@@ -249,6 +249,29 @@ def main() -> None:
         index=False,
     )
 
+    # Leave-one-out sensitivity check: refit the same specification after
+    # excluding each month in turn. This is a diagnostic, not a replacement
+    # for the full-sample estimate.
+    leave_one_out_rows = []
+    for omitted_date in monthly.index:
+        loo_sample = monthly.drop(index=omitted_date)
+        loo_model = fit_volatility_model(loo_sample)
+        leave_one_out_rows.append({
+            "omitted_month": omitted_date.strftime("%Y-%m-%d"),
+            "lagged_volatility_coefficient": float(
+                loo_model.params["lagged_volatility"]
+            ),
+            "hac_p_value": float(
+                loo_model.pvalues["lagged_volatility"]
+            ),
+            "r_squared": float(loo_model.rsquared),
+        })
+    leave_one_out = pd.DataFrame(leave_one_out_rows)
+    leave_one_out.to_csv(
+        TABLES / "monthly_ols_leave_one_out.csv",
+        index=False,
+    )
+
     # 10. Research summary
     summary = {
         "sample_start": str(tsla.index.min().date()),
