@@ -108,6 +108,21 @@ EGARCH had the lowest in-sample AIC in the original run. The estimated asymmetry
 
 These results illustrate that the model with the lowest MSE need not have the lowest QLIKE. All three GARCH-family models outperform the rolling benchmark on both reported loss functions in this evaluation sample.
 
+## Research and portfolio documents
+
+For readers who want a concise academic account or a portfolio-ready overview, see:
+
+- [Academic research brief](docs/academic-research-brief.md) — research question, methods, historical findings, interpretation and limitations.
+- [Portfolio case study](docs/portfolio-case-study.md) — concise presentation of the problem, analytical workflow, selected findings and skills demonstrated.
+- [Reproducibility guide](docs/reproducibility-guide.md) — environment setup, execution order, expected artifacts, notebook use and validation.
+
+## Recommended reading order
+
+1. Start with this README for the project overview and headline findings.
+2. Read the [academic research brief](docs/academic-research-brief.md) for the research narrative.
+3. Review the [methodology](docs/econometric-methodology.md) and [research notes](docs/research-notes.md) for technical detail.
+4. Follow the [reproducibility guide](docs/reproducibility-guide.md) to run the project locally.
+
 ## Repository structure
 
 ```text
